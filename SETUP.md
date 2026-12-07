@@ -54,11 +54,11 @@ The following are only required if you want to run and modify the data source se
     - `9180` - APISIX admin API, on `127.0.0.1` only
     - `8090` - FUDI (ThunderID), on `127.0.0.1` only
     - `5173` - Consent Portal (Frontend), on `127.0.0.1` only
-  - **Member Services**
-    - `8080` - Civil Registry API
-    - `9090` - Identity Registry API
-    - `9091` - Identity Registry Adapter
-    - `3000` - Passport Application (Frontend)
+  - **Member Services**, each set in `ndx/.env` (see [Member Images](#member-images))
+    - `8080` - Civil Registry API (`CIVIL_REGISTRY_PORT`)
+    - `9090` - Identity Registry API (`IDENTITY_REGISTRY_PORT`)
+    - `9091` - Identity Registry Adapter (`IDENTITY_REGISTRY_ADAPTER_PORT`)
+    - `3000` - Passport Application (Frontend) (`PASSPORT_APP_PORT`)
 
 ## Quick Start
 
@@ -104,7 +104,8 @@ The `init.sh` script automates the entire setup process:
 all read `ndx/.env`, so a credential changed there (for example
 `ADMIN_CLI_SECRET`, `GATEWAY_CLIENT_SECRET`, `PASSPORT_CLIENT_SECRET` or
 `MOCK_USER_PASSWORD`) reaches ThunderID, the OpenNDX services and the scripts
-alike. A variable set in your shell overrides `ndx/.env` for one run. Secrets
+alike, and so does a member service's port (the `*_PORT` settings). A variable
+set in your shell overrides `ndx/.env` for one run. Secrets
 may contain characters such as `/`, `&` and `#`; quote a value that contains
 ` #`, which otherwise starts a comment. Avoid `$` (Docker Compose expands it)
 and `"` or `\` (ThunderID inserts some secrets into quoted YAML).
@@ -516,7 +517,7 @@ Or start services individually:
 **Civil Registry API:**
 ```bash
 cd members/civil-registry/data-sources/civil-registry-api
-python -m uvicorn main:app --port 8080
+python main.py  # listens on PORT, default 8080
 ```
 
 **Identity Registry Adapter:**
@@ -542,8 +543,8 @@ here they are `localhost` ports.
 | APISIX admin API | Internal | `http://localhost:9180`, this machine only |
 | Audit logs API (`/api/audit-logs`, needs `X-API-Key`) | Internal | Through the gateway on 9081; the audit service is due to be replaced |
 | Orchestration Engine, PDP, Consent Engine, audit service, PostgreSQL | Internal | Docker network only; no host port |
-| Identity Registry and Civil Registry | On each provider's own network, reached by the Orchestration Engine | `9090`, `9091` and `8080` |
-| Passport app | The consumer's own deployment | `http://localhost:3000` |
+| Identity Registry and Civil Registry | On each provider's own network, reached by the Orchestration Engine | `9090`, `9091` and `8080` by default |
+| Passport app | The consumer's own deployment | `http://localhost:3000` by default |
 
 The Consent Portal and ThunderID's sign-in are public in production but open
 only to this machine here, because their URLs are `localhost` and work only in a
@@ -563,7 +564,7 @@ locally (below):
 |---|---|---|
 | Identity Registry API | `ghcr.io/openndx/identity-registry-api:v0.2.0` | `members/identity-registry/data-sources/identity-registry-api` |
 | Identity Registry Adapter | `ghcr.io/openndx/identity-registry-adapter:v0.1.0` | `members/identity-registry/data-sources/identity-registry-adapter` |
-| Civil Registry API | `ghcr.io/openndx/civil-registry-api:v0.2.0` | `members/civil-registry/data-sources/civil-registry-api` |
+| Civil Registry API | `ghcr.io/openndx/civil-registry-api:v0.3.0` | `members/civil-registry/data-sources/civil-registry-api` |
 | Passport app | `ghcr.io/openndx/online-passport-app:v0.2.0` | `members/immigration/applications/online-passport-app` |
 
 The mock data and the Identity Registry API's `Config.toml` are mounted from
@@ -586,6 +587,13 @@ PASSPORT_APP_BUILD_LOCAL=false
 - **Use another published image**: change `IDENTITY_REGISTRY_IMAGE`,
   `IDENTITY_REGISTRY_ADAPTER_IMAGE`, `CIVIL_REGISTRY_IMAGE` or
   `PASSPORT_APP_IMAGE` in the same section.
+- **Use other host ports**: change `IDENTITY_REGISTRY_PORT` (default `9090`),
+  `IDENTITY_REGISTRY_ADAPTER_PORT` (`9091`), `CIVIL_REGISTRY_PORT` (`8080`) or
+  `PASSPORT_APP_PORT` (`3000`) in the same section. Each container keeps its own
+  port; only the host side changes. Docker Compose builds the Orchestration
+  Engine's provider URLs from the same settings, so restart with `./init.sh`
+  after changing one. A value that isn't a port number stops the script with an
+  error.
 - A variable set in your shell overrides `ndx/.env` for one run, e.g.
   `PASSPORT_APP_BUILD_LOCAL=true ./init.sh`. Any value other than `true` or
   `false` stops the script with an error.

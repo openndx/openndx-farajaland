@@ -23,5 +23,5 @@ if [ -f "requirements.txt" ]; then
 fi
 
 # Start the service
-echo "Starting service on http://localhost:4005"
+echo "Starting service on http://localhost:${PORT:-8080}"
 python3 main.py

@@ -25,7 +25,11 @@ pip install -r requirements.txt
 python main.py
 ```
 
-The service will start on `http://localhost:8080`
+The service listens on port 8080 (`http://localhost:8080`). Set `PORT` to use
+another, for example `PORT=8081 python main.py`; the image reads it too
+(`docker run -e PORT=8081 -p 8081:8081 …`). In the Farajaland stack, set
+`CIVIL_REGISTRY_PORT` in `ndx/.env` to publish the service on another host port;
+the Orchestration Engine follows it.
 
 ## API Endpoints
 
@@ -404,15 +408,15 @@ Images are built for `linux/amd64` and `linux/arm64` and published to GHCR by
 `.github/workflows/release-images.yml`. To release, push a tag named after the image:
 
 ```bash
-git tag civil-registry-api/v0.3.0
-git push origin civil-registry-api/v0.3.0
+git tag civil-registry-api/v0.4.0
+git push origin civil-registry-api/v0.4.0
 ```
 
-This publishes `ghcr.io/openndx/civil-registry-api:v0.3.0`. The workflow can also
-be run manually from the Actions tab. After releasing, update the
-`CIVIL_REGISTRY_IMAGE` default in `members/run-member-services.sh`, or override
-it for a single run:
+This publishes `ghcr.io/openndx/civil-registry-api:v0.4.0`. The workflow can also
+be run manually from the Actions tab. After releasing, update
+`CIVIL_REGISTRY_IMAGE` in `ndx/.env` and its default in
+`members/run-member-services.sh`, or override it for a single run:
 
 ```bash
-CIVIL_REGISTRY_IMAGE=ghcr.io/openndx/civil-registry-api:v0.3.0 ./members/run-member-services.sh civil-registry
+CIVIL_REGISTRY_IMAGE=ghcr.io/openndx/civil-registry-api:v0.4.0 ./members/run-member-services.sh civil-registry
 ```
