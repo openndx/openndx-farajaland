@@ -33,7 +33,7 @@ The Farajaland NDX ecosystem consists of various member organizations that parti
 **Current Members**:
 - **Civil Registry**: Provides birth records and civil registration data
 - **Identity Registry**: Provides personal registration, address, and profession data
-- **Vehicle Registry**: Will provide vehicle registration data *(coming soon)*
+- **Vehicle Registry**: Provides vehicle registration data (not yet connected to the exchange)
 - **Immigration Department**: Consumes data for passport application processing
 
 **Important Principle**: Member organizations that provide data are **custodians**, not owners. Citizens own their data. This is why consent is required before any data sharing occurs.
@@ -203,17 +203,19 @@ Provides birth and civil registration data:
 
 #### Vehicle Registry
 
-**Technology**: TBD
-**Status**: Schema defined, implementation pending
+**Technology**: Python (FastAPI, Strawberry GraphQL)
+**Port**: 8084 (set `PORT` to change it)
+**Authentication**: API Key (`X-API-Key`)
 **Schema ID**: `vehicle-registry-v1`
 
-Will provide vehicle registration data:
-- Registered vehicles by owner NIC
-- Vehicle make, model, year
-- Registration numbers
-- Vehicle classifications
+Provides vehicle registration data:
+- One vehicle, by its registration number
+- The vehicles registered to an owner, by NIC
+- Each vehicle's registration number, make, model, year of manufacture and class
 
-**Location**: `members/vehicle-registry/` (to be implemented)
+**Status**: The exchange doesn't route queries to it yet. OpenNDX 0.7, which this stack runs, requires a NIC in every query, so a lookup by registration number can't go through the Orchestration Engine.
+
+**Location**: `members/vehicle-registry/data-sources/vehicle-registry-api/`
 
 ### Data Consumers
 

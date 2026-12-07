@@ -9,6 +9,7 @@ on:
       - "identity-registry-api/v*"
       - "identity-registry-adapter/v*"
       - "civil-registry-api/v*"
+      - "vehicle-registry-api/v*"
       - "online-passport-app/v*"
   workflow_dispatch:
     inputs:
@@ -20,6 +21,7 @@ on:
           - identity-registry-api
           - identity-registry-adapter
           - civil-registry-api
+          - vehicle-registry-api
           - online-passport-app
       version:
         description: Version tag to publish, e.g. v0.2.0
@@ -52,6 +54,7 @@ jobs:
             identity-registry-api) context=members/identity-registry/data-sources/identity-registry-api ;;
             identity-registry-adapter) context=members/identity-registry/data-sources/identity-registry-adapter ;;
             civil-registry-api) context=members/civil-registry/data-sources/civil-registry-api ;;
+            vehicle-registry-api) context=members/vehicle-registry/data-sources/vehicle-registry-api ;;
             online-passport-app) context=members/immigration/applications/online-passport-app ;;
             *) echo "::error::Unknown image: $image"; exit 1 ;;
           esac
