@@ -50,8 +50,8 @@ The following are only required if you want to run and modify the data source se
 - **Ports**: Ensure the following host ports are available (see
   [Production Mapping](#production-mapping) for why each is open):
   - **Exchange**
-    - `9081` - API Gateway (APISIX), the public entry point
-    - `9180` - APISIX admin API, on `127.0.0.1` only
+    - `9081` - API Gateway (APISIX), the public entry point (`GATEWAY_PORT` in `ndx/.env`)
+    - `9180` - APISIX admin API, on `127.0.0.1` only (`GATEWAY_ADMIN_PORT` in `ndx/.env`)
     - `8090` - FUDI (ThunderID), on `127.0.0.1` only
     - `5173` - Consent Portal (Frontend), on `127.0.0.1` only
   - **Member Services**, each set in `ndx/.env` (see [Member Images](#member-images))
@@ -341,17 +341,18 @@ curl -sS -o /dev/null -w '%{http_code}\n' \
   --data "$NDX_TEST_REQUEST"
 ```
 
-To call the exchange directly with the default demo client, request OE's resource
-and scope explicitly. The token comes from the gateway's `/oauth2/token` route,
-the token endpoint consumer apps use (the passport app calls it too). If you
-changed the secrets in `ndx/.env`, load them into your shell first with
+To call the exchange directly with the default demo client, request the OE's
+audience (`OE_AUDIENCE` in `ndx/.env`) as the resource, and its scope, explicitly.
+The token comes from the gateway's `/oauth2/token` route, the token endpoint
+consumer apps use (the passport app calls it too). If you changed the secrets or
+`OE_AUDIENCE` in `ndx/.env`, load them into your shell first with
 `set -a; . ndx/.env; set +a`:
 
 ```bash
 NDX_TEST_TOKEN=$(curl -sS http://localhost:9081/oauth2/token \
   -u "passport-app:${PASSPORT_CLIENT_SECRET:-1234}" \
   --data-urlencode 'grant_type=client_credentials' \
-  --data-urlencode 'resource=http://api.openndx.local' \
+  --data-urlencode "resource=${OE_AUDIENCE:-http://api.openndx.local}" \
   --data-urlencode 'scope=getdata' | jq -er '.access_token')
 
 curl -sS http://localhost:9081/public/graphql \

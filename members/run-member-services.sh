@@ -70,7 +70,13 @@ setting IDENTITY_REGISTRY_PORT 9090
 setting IDENTITY_REGISTRY_ADAPTER_PORT 9091
 setting CIVIL_REGISTRY_PORT 8080
 setting PASSPORT_APP_PORT 3000
-PORT_SETTINGS="IDENTITY_REGISTRY_PORT IDENTITY_REGISTRY_ADAPTER_PORT CIVIL_REGISTRY_PORT PASSPORT_APP_PORT"
+
+# The API gateway's host port (the exchange's public entry point) and the
+# Orchestration Engine's token audience. The passport app uses both, like any
+# consumer outside the exchange (see run_passport_app).
+setting GATEWAY_PORT 9081
+setting OE_AUDIENCE http://api.openndx.local
+PORT_SETTINGS="IDENTITY_REGISTRY_PORT IDENTITY_REGISTRY_ADAPTER_PORT CIVIL_REGISTRY_PORT PASSPORT_APP_PORT GATEWAY_PORT"
 
 # Images built from this checkout get a local tag, so a local build never
 # replaces a published image in Docker's image cache.
@@ -310,7 +316,7 @@ run_passport_app() {
 
     print_step "Starting Online Passport App container..."
     # This container is NOT on the exchange-network. Like any outside consumer it
-    # uses only the exchange's public entry point, the gateway on 9081, for both
+    # uses only the exchange's public entry point, the gateway on GATEWAY_PORT, for both
     # its token and its queries. It reaches the gateway via host.docker.internal
     # (the same host alias the orchestration engine uses for data sources in
     # ndx/config/openndx/oe.yaml); `localhost` here would mean the container itself.
@@ -319,9 +325,9 @@ run_passport_app() {
         -p "${PASSPORT_APP_PORT}:3000" \
         -e "CLIENT_ID=${M2M_CLIENT_ID}" \
         -e "CLIENT_SECRET=${M2M_CLIENT_SECRET}" \
-        -e "NDX_GRAPHQL_API_URL=http://host.docker.internal:9081/public/graphql" \
-        -e "TOKEN_URL=http://host.docker.internal:9081/oauth2/token" \
-        -e "TOKEN_RESOURCE=http://api.openndx.local" \
+        -e "NDX_GRAPHQL_API_URL=http://host.docker.internal:${GATEWAY_PORT}/public/graphql" \
+        -e "TOKEN_URL=http://host.docker.internal:${GATEWAY_PORT}/oauth2/token" \
+        -e "TOKEN_RESOURCE=${OE_AUDIENCE}" \
         -e "TOKEN_SCOPE=getdata" \
         --add-host=host.docker.internal:host-gateway \
         --restart unless-stopped \
