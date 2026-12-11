@@ -30,7 +30,7 @@ Before you begin, ensure you have the following installed:
 
 The following are only required if you want to run and modify the data source services from source code:
 
-- **Python** 3.9+ (for Civil Registry data source development)
+- **Python** 3.11+ (for Civil Registry and Vehicle Registry data source development)
   - [Install Python](https://www.python.org/downloads/)
   - Recommended: Use `pyenv` or `conda` for version management
 

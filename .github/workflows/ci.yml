@@ -1,9 +1,9 @@
 name: CI
 
 # Checks every pull request and every push to main: the scripts, the Compose
-# configuration, the mock data, the Identity Registry Adapter's tests, and the
-# four member images and the migrate image, which are built (not pushed) from
-# their Dockerfiles.
+# configuration, the mock data, the Identity Registry Adapter's and the Vehicle
+# Registry's tests, and the five member images and the migrate image, which are
+# built (not pushed) from their Dockerfiles.
 on:
   pull_request:
   push:
@@ -76,6 +76,26 @@ jobs:
           pip install --quiet -r requirements.txt
           python -c 'from mock_data import load_mock_data; print(len(load_mock_data()["birth"]), "birth records loaded")'
 
+  vehicle-registry:
+    name: Vehicle Registry tests
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: members/vehicle-registry/data-sources/vehicle-registry-api
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          # Same Python as the image (python:3.11-slim).
+          python-version: "3.11"
+
+      # The tests also load every record in mock_data.json.
+      - name: pytest
+        run: |
+          pip install --quiet -r requirements-dev.txt
+          pytest
+
   images:
     name: Build ${{ matrix.image }}
     runs-on: ubuntu-latest
@@ -89,6 +109,8 @@ jobs:
             context: members/identity-registry/data-sources/identity-registry-adapter
           - image: civil-registry-api
             context: members/civil-registry/data-sources/civil-registry-api
+          - image: vehicle-registry-api
+            context: members/vehicle-registry/data-sources/vehicle-registry-api
           - image: online-passport-app
             context: members/immigration/applications/online-passport-app
           # Built locally by Compose, not released; building it checks the

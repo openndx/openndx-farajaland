@@ -1,0 +1,70 @@
+{
+  "vehicles": [
+    {
+      "registration_number": "CEN-4821",
+      "owner_nic": "FL-4829105736",
+      "make": "Toyota",
+      "model": "Corolla",
+      "year_of_manufacture": 2019,
+      "vehicle_class": {
+        "code": "B",
+        "name": "Motor car"
+      }
+    },
+    {
+      "registration_number": "CEN-7305",
+      "owner_nic": "FL-4829105736",
+      "make": "Honda",
+      "model": "CB500X",
+      "year_of_manufacture": 2021,
+      "vehicle_class": {
+        "code": "A",
+        "name": "Motorcycle"
+      }
+    },
+    {
+      "registration_number": "NOR-1187",
+      "owner_nic": "FL-6081734925",
+      "make": "Nissan",
+      "model": "Leaf",
+      "year_of_manufacture": 2022,
+      "vehicle_class": {
+        "code": "B",
+        "name": "Motor car"
+      }
+    },
+    {
+      "registration_number": "SOU-6402",
+      "owner_nic": "FL-2954817360",
+      "make": "Isuzu",
+      "model": "D-Max",
+      "year_of_manufacture": 2017,
+      "vehicle_class": {
+        "code": "C1",
+        "name": "Light goods vehicle"
+      }
+    },
+    {
+      "registration_number": "WES-2958",
+      "owner_nic": "FL-3647209158",
+      "make": "Suzuki",
+      "model": "Swift",
+      "year_of_manufacture": 2020,
+      "vehicle_class": {
+        "code": "B",
+        "name": "Motor car"
+      }
+    },
+    {
+      "registration_number": "HAR-5530",
+      "owner_nic": "FL-9172563804",
+      "make": "Toyota",
+      "model": "HiAce",
+      "year_of_manufacture": 2015,
+      "vehicle_class": {
+        "code": "D1",
+        "name": "Minibus"
+      }
+    }
+  ]
+}

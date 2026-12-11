@@ -67,7 +67,7 @@ OpenNDX Farajaland implements a **federated data exchange architecture** that en
                                           │ └───────────────────┘ │
                                           │ ┌───────────────────┐ │
                                           │ │ Vehicle Registry  │ │
-                                          │ │       (TBD)       │ │
+                                          │ │      (8084)       │ │
                                           │ └───────────────────┘ │
                                           └───────────────────────┘
        ┌──────────────────────┴─────────────────────┐
@@ -426,32 +426,46 @@ type BirthInfo {
 
 #### Vehicle Registry
 
-**Architecture**: (Planned)
-- **API Type**: TBD (likely REST → GraphQL via Adapter)
-- **Technology Stack**: TBD
-- **Port**: TBD
-- **Authentication**: TBD
+**Architecture**:
+- **API Type**: Native GraphQL
+- **Technology Stack**: Python (FastAPI), Strawberry GraphQL
+- **Port**: 8084 (set `PORT` to change it)
+- **Authentication**: API Key (`X-API-Key`)
 - **Schema ID**: `vehicle-registry-v1`
 
 **Data Model**:
 ```graphql
+type Query {
+  vehicle(registrationNumber: String!): Vehicle   # null if none is registered
+  vehicles(ownerNic: ID!): [Vehicle!]!            # [] if the owner has none
+}
+
 type Vehicle {
-  regNo: String!
+  registrationNumber: String!
   make: String!
   model: String!
-  year: Int!
-  class: VehicleClass!
+  yearOfManufacture: Int!
+  vehicleClass: VehicleClass!
 }
 
 type VehicleClass {
-  className: String!
-  classCode: String!
+  code: String!
+  name: String!
 }
 ```
 
-**Status**: Schema defined, implementation pending
+**Integration Pattern**: Native GraphQL
+- Direct GraphQL endpoint
+- No adapter required
+- API key checked on every GraphQL request
 
-**Location**: `members/vehicle-registry/` (to be implemented)
+**Status**: The exchange doesn't route queries to it yet. OpenNDX 0.7, which this stack runs, requires a NIC in every query, so a lookup by registration number can't go through the Orchestration Engine.
+
+**Endpoints**:
+- GraphQL: `http://localhost:8084/graphql`
+- Health Check: `http://localhost:8084/health`
+
+**Location**: `members/vehicle-registry/data-sources/vehicle-registry-api/`
 
 ---
 
