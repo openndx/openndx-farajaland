@@ -294,6 +294,10 @@ Policy Decision Point (PDP) enforces:
 - [GraphQL Best Practices](https://graphql.org/learn/best-practices/)
 - [APISIX Documentation](https://apisix.apache.org/docs/)
 
+## Contributing
+
+Contributions are welcome. Before your first pull request can be merged, you need to sign the Lanka Software Foundation Contributor License Agreement. See [CONTRIBUTING.md](CONTRIBUTING.md).
+
 ---
 
 **Built with OpenNDX** | **Powering Organizational Digital Transformation**
