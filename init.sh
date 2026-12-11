@@ -41,6 +41,8 @@ setting GATEWAY_CLIENT_SECRET 1234
 setting PASSPORT_CLIENT_SECRET 1234
 setting MOCK_USER_PASSWORD 'Abc12#45'
 setting PASSPORT_APP_PORT 3000
+setting GATEWAY_PORT 9081
+setting GATEWAY_ADMIN_PORT 9180
 
 # Function to print colored messages
 print_info() {
@@ -194,7 +196,7 @@ print_success "NDX infrastructure services started"
 echo ""
 print_info "Running services:"
 print_info "  - etcd (ports 2379, 2380)"
-print_info "  - API Gateway (ports 9081, 9180)"
+print_info "  - API Gateway (ports ${GATEWAY_PORT}, ${GATEWAY_ADMIN_PORT})"
 print_info "  - Policy Decision Point (port 8082)"
 print_info "  - Consent Engine (port 8081)"
 print_info "  - Orchestration Engine (port 4000)"
@@ -407,7 +409,7 @@ OE_ROUTE_CODE=$(jq -n \
     },
     id: "oe-endpoint"
   }' | curl -s -o /dev/null -w "%{http_code}" \
-    --location --request PUT http://localhost:9180/apisix/admin/routes \
+    --location --request PUT "http://localhost:${GATEWAY_ADMIN_PORT}/apisix/admin/routes" \
     --header "Content-Type: application/json" \
     --header "X-API-KEY: demo-apisix-admin-key" \
     --data @-)
@@ -429,7 +431,7 @@ TOKEN_ROUTE_CODE=$(jq -n \
     upstream: { type: "roundrobin", nodes: { ($node): 1 } },
     id: "idp-token-endpoint"
   }' | curl -s -o /dev/null -w "%{http_code}" \
-    --location --request PUT http://localhost:9180/apisix/admin/routes \
+    --location --request PUT "http://localhost:${GATEWAY_ADMIN_PORT}/apisix/admin/routes" \
     --header "Content-Type: application/json" \
     --header "X-API-KEY: demo-apisix-admin-key" \
     --data @-)
@@ -475,7 +477,7 @@ CE_ROUTE_CODE=$(jq -n \
     },
     id: "consent-endpoint"
   }' | curl -s -o /dev/null -w "%{http_code}" \
-    --location --request PUT http://localhost:9180/apisix/admin/routes \
+    --location --request PUT "http://localhost:${GATEWAY_ADMIN_PORT}/apisix/admin/routes" \
     --header "Content-Type: application/json" \
     --header "X-API-KEY: demo-apisix-admin-key" \
     --data @-)
@@ -490,7 +492,7 @@ echo ""
 
 print_info "Exposing Required Audit Service Endpoints Publicly"
 
-curl --location --request PUT 'http://localhost:9180/apisix/admin/routes' \
+curl --location --request PUT "http://localhost:${GATEWAY_ADMIN_PORT}/apisix/admin/routes" \
 --header 'Content-Type: application/json' \
 --header 'X-API-KEY: demo-apisix-admin-key' \
 --data @- <<EOF

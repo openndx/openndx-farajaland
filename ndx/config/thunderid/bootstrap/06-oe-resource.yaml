@@ -1,11 +1,16 @@
 # API audience and scope requested by data consumers calling the OE.
-# This identifier is also the OE's IDP_AUDIENCE in ndx/compose.yml and
-# TOKEN_RESOURCE in members/run-member-services.sh. It is an identifier, so no DNS or /etc/hosts entry is needed.
+# The identifier is OE_AUDIENCE in ndx/.env, which is also the OE's
+# IDP_AUDIENCE (ndx/compose.yml) and the passport app's TOKEN_RESOURCE
+# (members/run-member-services.sh). It is an identifier, so no DNS or
+# /etc/hosts entry is needed.
+#
+# {{ .OE_AUDIENCE }} is resolved from the container environment at bootstrap
+# time (see ndx/.env).
 resource_type: resource_server
 id: 01900000-0000-7000-8000-000000000090
 name: Orchestration Engine Resource Server
 description: OE resource server
-identifier: http://api.openndx.local
+identifier: "{{ .OE_AUDIENCE }}"
 ouHandle: default
 resources:
   - name: Consumer
