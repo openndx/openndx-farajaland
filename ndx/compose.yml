@@ -255,6 +255,11 @@ services:
       - IDENTITY_REGISTRY_API_KEY=${IDENTITY_REGISTRY_API_KEY:?Set IDENTITY_REGISTRY_API_KEY in ndx/.env}
       - CIVIL_REGISTRY_CLIENT_ID=${CIVIL_REGISTRY_CLIENT_ID:?Set CIVIL_REGISTRY_CLIENT_ID in ndx/.env}
       - CIVIL_REGISTRY_CLIENT_SECRET=${CIVIL_REGISTRY_CLIENT_SECRET:?Set CIVIL_REGISTRY_CLIENT_SECRET in ndx/.env}
+      # The providers' URLs, on the host ports members/run-member-services.sh
+      # publishes them on (the *_PORT settings in ndx/.env).
+      - IDENTITY_REGISTRY_URL=http://host.docker.internal:${IDENTITY_REGISTRY_ADAPTER_PORT:-9091}
+      - CIVIL_REGISTRY_URL=http://host.docker.internal:${CIVIL_REGISTRY_PORT:-8080}/graphql
+      - CIVIL_REGISTRY_TOKEN_URL=http://host.docker.internal:${CIVIL_REGISTRY_PORT:-8080}/oauth/token
     volumes:
       - ${OE_CONFIG_PATH:-./config/openndx/oe.yaml}:/app/config/config.yaml:ro
       - ${OE_SCHEMA_PATH:-./schema.graphql}:/app/config/schema.graphql:ro

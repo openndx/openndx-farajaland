@@ -40,6 +40,7 @@ setting ADMIN_CLI_SECRET 1234
 setting GATEWAY_CLIENT_SECRET 1234
 setting PASSPORT_CLIENT_SECRET 1234
 setting MOCK_USER_PASSWORD 'Abc12#45'
+setting PASSPORT_APP_PORT 3000
 
 # Function to print colored messages
 print_info() {
@@ -563,7 +564,7 @@ print_info "Next Step: Test Passport Application"
 print_info "=========================================="
 echo ""
 print_info "Please open the passport application in your browser:"
-print_info "  URL: http://localhost:3000"
+print_info "  URL: http://localhost:${PASSPORT_APP_PORT}"
 echo ""
 print_info "Login with the following credentials:"
 print_info "  Username:   suresh"

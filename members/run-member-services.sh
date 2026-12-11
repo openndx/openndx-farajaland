@@ -54,13 +54,23 @@ PASSPORT_APP_DIR="${SCRIPT_DIR}/immigration/applications/online-passport-app"
 # instead. Set these in ndx/.env or the environment.
 setting IDENTITY_REGISTRY_IMAGE ghcr.io/openndx/identity-registry-api:v0.2.0
 setting IDENTITY_REGISTRY_ADAPTER_IMAGE ghcr.io/openndx/identity-registry-adapter:v0.1.0
-setting CIVIL_REGISTRY_IMAGE ghcr.io/openndx/civil-registry-api:v0.2.0
+setting CIVIL_REGISTRY_IMAGE ghcr.io/openndx/civil-registry-api:v0.3.0
 setting PASSPORT_APP_IMAGE ghcr.io/openndx/online-passport-app:v0.2.0
 setting IDENTITY_REGISTRY_BUILD_LOCAL false
 setting IDENTITY_REGISTRY_ADAPTER_BUILD_LOCAL false
 setting CIVIL_REGISTRY_BUILD_LOCAL false
 setting PASSPORT_APP_BUILD_LOCAL false
 BUILD_LOCAL_SETTINGS="IDENTITY_REGISTRY_BUILD_LOCAL IDENTITY_REGISTRY_ADAPTER_BUILD_LOCAL CIVIL_REGISTRY_BUILD_LOCAL PASSPORT_APP_BUILD_LOCAL"
+
+# Host ports the member services are published on. Each container keeps its
+# own port; only the host side changes. ndx/compose.yml builds the
+# Orchestration Engine's provider URLs from the same settings, so set them in
+# ndx/.env and restart the stack with ./init.sh.
+setting IDENTITY_REGISTRY_PORT 9090
+setting IDENTITY_REGISTRY_ADAPTER_PORT 9091
+setting CIVIL_REGISTRY_PORT 8080
+setting PASSPORT_APP_PORT 3000
+PORT_SETTINGS="IDENTITY_REGISTRY_PORT IDENTITY_REGISTRY_ADAPTER_PORT CIVIL_REGISTRY_PORT PASSPORT_APP_PORT"
 
 # Images built from this checkout get a local tag, so a local build never
 # replaces a published image in Docker's image cache.
@@ -190,7 +200,16 @@ prepare_image() {
     PREPARED_IMAGE=$published
 }
 
-# Exits if a *_BUILD_LOCAL setting is anything other than true or false.
+# Succeeds if $1 is a port number, 1 to 65535.
+is_port() {
+    case "$1" in
+        '' | *[!0-9]*) return 1 ;;
+    esac
+    [ "${#1}" -le 5 ] && [ "$1" -ge 1 ] && [ "$1" -le 65535 ]
+}
+
+# Exits if a *_BUILD_LOCAL setting is anything other than true or false, or a
+# *_PORT setting isn't a port number.
 check_settings() {
     local name
     for name in $BUILD_LOCAL_SETTINGS; do
@@ -201,6 +220,12 @@ check_settings() {
                 exit 1
                 ;;
         esac
+    done
+    for name in $PORT_SETTINGS; do
+        if ! is_port "${!name}"; then
+            print_error "$name must be a port number from 1 to 65535, not '${!name}' (set in ndx/.env or the environment)"
+            exit 1
+        fi
     done
 }
 
@@ -216,14 +241,14 @@ run_identity_registry() {
     # MSYS_NO_PATHCONV avoids Git Bash mangling the -v host:container:mode volume spec on Windows.
     MSYS_NO_PATHCONV=1 docker run -d \
         --name "$IDENTITY_REGISTRY_CONTAINER" \
-        -p 9090:9090 \
+        -p "${IDENTITY_REGISTRY_PORT}:9090" \
         -v "${IDENTITY_REGISTRY_DIR}/Config.toml:/home/ballerina/Config.toml:ro" \
         -v "${IDENTITY_REGISTRY_DIR}/mock_data.json:/home/ballerina/mock_data.json:ro" \
         --restart unless-stopped \
         "$PREPARED_IMAGE"
 
     STARTED_CONTAINERS+=("$IDENTITY_REGISTRY_CONTAINER")
-    print_success "Identity Registry API started at http://localhost:9090"
+    print_success "Identity Registry API started at http://localhost:${IDENTITY_REGISTRY_PORT}"
     print_info "Container name: $IDENTITY_REGISTRY_CONTAINER"
 }
 
@@ -238,16 +263,16 @@ run_identity_registry_adapter() {
     print_step "Starting Identity Registry Adapter container..."
     docker run -d \
         --name "$IDENTITY_REGISTRY_ADAPTER_CONTAINER" \
-        -p 9091:9091 \
-        -e "BAL_CONFIG_VAR_SERVICEURL=http://host.docker.internal:9090" \
+        -p "${IDENTITY_REGISTRY_ADAPTER_PORT}:9091" \
+        -e "BAL_CONFIG_VAR_SERVICEURL=http://host.docker.internal:${IDENTITY_REGISTRY_PORT}" \
         -e "BAL_CONFIG_VAR_CHOREOAPIKEY=your-api-key" \
         -e "BAL_CONFIG_VAR_PORT=9091" \
         --restart unless-stopped \
         "$PREPARED_IMAGE"
 
     STARTED_CONTAINERS+=("$IDENTITY_REGISTRY_ADAPTER_CONTAINER")
-    print_success "Identity Registry Adapter started at http://localhost:9091"
-    print_info "GraphQL endpoint: http://localhost:9091/"
+    print_success "Identity Registry Adapter started at http://localhost:${IDENTITY_REGISTRY_ADAPTER_PORT}"
+    print_info "GraphQL endpoint: http://localhost:${IDENTITY_REGISTRY_ADAPTER_PORT}/"
     print_info "Container name: $IDENTITY_REGISTRY_ADAPTER_CONTAINER"
 }
 
@@ -263,15 +288,15 @@ run_civil_registry() {
     # MSYS_NO_PATHCONV avoids Git Bash mangling the -v host:container:mode volume spec on Windows.
     MSYS_NO_PATHCONV=1 docker run -d \
         --name "$CIVIL_REGISTRY_CONTAINER" \
-        -p 8080:8080 \
+        -p "${CIVIL_REGISTRY_PORT}:8080" \
         -v "${CIVIL_REGISTRY_DIR}/mock_data.json:/app/mock_data.json:ro" \
         --restart unless-stopped \
         "$PREPARED_IMAGE"
 
     STARTED_CONTAINERS+=("$CIVIL_REGISTRY_CONTAINER")
-    print_success "Civil Registry API started at http://localhost:8080"
-    print_info "GraphQL endpoint: http://localhost:8080/graphql"
-    print_info "API docs: http://localhost:8080/docs"
+    print_success "Civil Registry API started at http://localhost:${CIVIL_REGISTRY_PORT}"
+    print_info "GraphQL endpoint: http://localhost:${CIVIL_REGISTRY_PORT}/graphql"
+    print_info "API docs: http://localhost:${CIVIL_REGISTRY_PORT}/docs"
     print_info "Container name: $CIVIL_REGISTRY_CONTAINER"
 }
 
@@ -291,7 +316,7 @@ run_passport_app() {
     # ndx/config/openndx/oe.yaml); `localhost` here would mean the container itself.
     docker run -d \
         --name "$PASSPORT_APP_CONTAINER" \
-        -p 3000:3000 \
+        -p "${PASSPORT_APP_PORT}:3000" \
         -e "CLIENT_ID=${M2M_CLIENT_ID}" \
         -e "CLIENT_SECRET=${M2M_CLIENT_SECRET}" \
         -e "NDX_GRAPHQL_API_URL=http://host.docker.internal:9081/public/graphql" \
@@ -303,7 +328,7 @@ run_passport_app() {
         "$PREPARED_IMAGE"
 
     STARTED_CONTAINERS+=("$PASSPORT_APP_CONTAINER")
-    print_success "Online Passport App started at http://localhost:3000"
+    print_success "Online Passport App started at http://localhost:${PASSPORT_APP_PORT}"
     print_info "Container name: $PASSPORT_APP_CONTAINER"
 }
 
@@ -368,12 +393,12 @@ run_all() {
     print_success "All services started successfully!"
     echo ""
     print_info "Service URLs:"
-    print_info "  Identity Registry API:               http://localhost:9090"
-    print_info "  Identity Registry Adapter (GraphQL): http://localhost:9091/"
-    print_info "  Civil Registry API:                  http://localhost:8080"
-    print_info "  Civil Registry GraphQL:              http://localhost:8080/graphql"
-    print_info "  Civil Registry API Docs:             http://localhost:8080/docs"
-    print_info "  Online Passport App:                 http://localhost:3000"
+    print_info "  Identity Registry API:               http://localhost:${IDENTITY_REGISTRY_PORT}"
+    print_info "  Identity Registry Adapter (GraphQL): http://localhost:${IDENTITY_REGISTRY_ADAPTER_PORT}/"
+    print_info "  Civil Registry API:                  http://localhost:${CIVIL_REGISTRY_PORT}"
+    print_info "  Civil Registry GraphQL:              http://localhost:${CIVIL_REGISTRY_PORT}/graphql"
+    print_info "  Civil Registry API Docs:             http://localhost:${CIVIL_REGISTRY_PORT}/docs"
+    print_info "  Online Passport App:                 http://localhost:${PASSPORT_APP_PORT}"
     echo ""
     print_info "To view logs:"
     print_info "  docker logs -f $IDENTITY_REGISTRY_CONTAINER"
@@ -419,10 +444,10 @@ show_usage() {
 Usage: $0 [COMMAND]
 
 Commands:
-  identity-registry          Run only the Identity Registry API (port 9090)
-  identity-registry-adapter  Run only the Identity Registry Adapter (GraphQL, port 9091)
-  civil-registry             Run only the Civil Registry API (port 8080)
-  passport-app               Run only the Online Passport App (port 3000)
+  identity-registry          Run only the Identity Registry API (port $IDENTITY_REGISTRY_PORT)
+  identity-registry-adapter  Run only the Identity Registry Adapter (GraphQL, port $IDENTITY_REGISTRY_ADAPTER_PORT)
+  civil-registry             Run only the Civil Registry API (port $CIVIL_REGISTRY_PORT)
+  passport-app               Run only the Online Passport App (port $PASSPORT_APP_PORT)
   all                        Run all services (default)
   build                      Build all images from this checkout (tagged farajaland/<name>:local)
   build-run                  Build all images from this checkout and run them
@@ -437,8 +462,14 @@ Settings (read from the environment, then ndx/.env):
   PASSPORT_APP_BUILD_LOCAL               Same for the passport app (default: false)
   IDENTITY_REGISTRY_IMAGE                Image pulled for the Identity Registry API (default: ghcr.io/openndx/identity-registry-api:v0.2.0)
   IDENTITY_REGISTRY_ADAPTER_IMAGE        Image pulled for the Identity Registry Adapter (default: ghcr.io/openndx/identity-registry-adapter:v0.1.0)
-  CIVIL_REGISTRY_IMAGE                   Image pulled for the Civil Registry API (default: ghcr.io/openndx/civil-registry-api:v0.2.0)
+  CIVIL_REGISTRY_IMAGE                   Image pulled for the Civil Registry API (default: ghcr.io/openndx/civil-registry-api:v0.3.0)
   PASSPORT_APP_IMAGE                     Image pulled for the passport app (default: ghcr.io/openndx/online-passport-app:v0.2.0)
+  IDENTITY_REGISTRY_PORT                 Host port for the Identity Registry API (default: 9090)
+  IDENTITY_REGISTRY_ADAPTER_PORT         Host port for the Identity Registry Adapter (default: 9091)
+  CIVIL_REGISTRY_PORT                    Host port for the Civil Registry API (default: 8080)
+  PASSPORT_APP_PORT                      Host port for the passport app (default: 3000)
+  The Orchestration Engine reaches the providers on these ports too, so change
+  them in ndx/.env and restart the stack with ./init.sh.
 
 Examples:
   $0 identity-registry                      # Run only the Identity Registry API
@@ -447,7 +478,7 @@ Examples:
   $0 build-run                              # Build and run all services
   $0 stop                                   # Stop all services
   PASSPORT_APP_BUILD_LOCAL=true $0 all      # Run all services, building only the passport app from this checkout
-  CIVIL_REGISTRY_IMAGE=ghcr.io/openndx/civil-registry-api:v0.3.0 $0 civil-registry  # Run another version
+  CIVIL_REGISTRY_IMAGE=ghcr.io/openndx/civil-registry-api:v0.4.0 $0 civil-registry  # Run another version
 
 Service Information:
   Identity Registry API:      Mock identity registry REST API (Ballerina)
